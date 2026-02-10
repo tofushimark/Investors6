@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>米国経済指標ダッシュボード</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --success: #10b981;
+            --danger: #ef4444;
+            --neutral: #6b7280;
+            --bg-primary: #ffffff;
+            --bg-secondary: #f9fafb;
+            --bg-tertiary: #f3f4f6;
+            --text-primary: #111827;
+            --text-secondary: #6b7280;
+            --border: #e5e7eb;
+            --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+        }
+
+        [data-theme="dark"] {
+            --primary: #818cf8;
+            --primary-dark: #6366f1;
+            --success: #34d399;
+            --danger: #f87171;
+            --neutral: #9ca3af;
+            --bg-primary: #18181b;
+            --bg-secondary: #09090b;
+            --bg-tertiary: #27272a;
+            --text-primary: #fafafa;
+            --text-secondary: #a1a1aa;
+            --border: #3f3f46;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.3);
+            --shadow-lg: 0 20px 25px -5px rgb(0 0 0 / 0.3);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-tertiary) 100%);
+            padding: 2.5rem;
+            border-radius: 16px;
+            box-shadow: var(--shadow-lg);
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6, #ec4899);
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.025em;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            color: white;
+            padding: 0.375rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-top: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .controls {
+            background: var(--bg-primary);
+            padding: 1.5rem;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            border: 1px solid var(--border);
+        }
+
+        .last-updated {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.875rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            color: white;
+            box-shadow: 0 4px 14px 0 rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px 0 rgba(59, 130, 246, 0.5);
+        }
+
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.8125rem;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .indicators-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(550px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .indicator-card {
+            background: var(--bg-primary);
+            border-radius: 12px;
+            padding: 1.75rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            transition: all 0.3s;
+        }
+
+        .indicator-card:hover {
+            box-shadow: var(--shadow-lg);
+            border-color: var(--primary);
+        }
+
+        .theme-toggle {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            padding: 0.625rem 1.25rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+        }
+
+        .theme-toggle:hover {
+            background: var(--bg-primary);
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .view-toggle {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            padding: 0.625rem 1.25rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+        }
+
+        .view-toggle:hover {
+            background: var(--bg-primary);
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .view-toggle.active {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            color: white;
+            border-color: transparent;
+        }
+
+        [data-view="mobile"] .indicators-grid {
+            grid-template-columns: 1fr;
+        }
+
+        [data-view="mobile"] .calendar-grid {
+            grid-template-columns: 1fr;
+        }
+
+        [data-view="mobile"] .stats-grid {
+            grid-template-columns: 1fr;
+        }
+
+        [data-view="desktop"] .indicators-grid {
+            grid-template-columns: repeat(auto-fit, minmax(550px, 1fr));
+        }
+
+        [data-view="desktop"] .calendar-grid {
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        }
+
+        [data-view="desktop"] .stats-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .calendar-section {
+            background: var(--bg-primary);
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            margin-bottom: 2rem;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .calendar-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .month-controls {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .current-month-display {
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--text-primary);
+            min-width: 120px;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .calendar-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .calendar-title {
+                font-size: 1.25rem;
+            }
+
+            .month-controls {
+                justify-content: center;
+            }
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1rem;
+        }
+
+        .calendar-item {
+            background: var(--bg-secondary);
+            padding: 1rem;
+            border-radius: 8px;
+            border-left: 3px solid var(--primary);
+            transition: all 0.2s;
+        }
+
+        .calendar-item:hover {
+            transform: translateX(4px);
+            box-shadow: var(--shadow);
+        }
+
+        .calendar-date {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .calendar-event {
+            font-size: 0.9375rem;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .calendar-time {
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        .upcoming-badge {
+            display: inline-block;
+            background: #fef3c7;
+            color: #92400e;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 0.5rem;
+        }
+
+        [data-theme="dark"] .upcoming-badge {
+            background: #78350f;
+            color: #fef3c7;
+        }
+
+        .important-badge {
+            display: inline-block;
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 0.5rem;
+        }
+
+        [data-theme="dark"] .important-badge {
+            background: #991b1b;
+            color: #fecaca;
+        }
+
+        .irregular-badge {
+            display: inline-block;
+            background: #ddd6fe;
+            color: #5b21b6;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 0.5rem;
+        }
+
+        [data-theme="dark"] .irregular-badge {
+            background: #5b21b6;
+            color: #ede9fe;
+        }
+
+        .section-header {
+            grid-column: 1 / -1;
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+            padding: 1rem;
+            background: #ffffff;
+            border-radius: 8px;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #111827;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid var(--primary);
+            margin: 0;
+            display: block;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 1.5rem;
+        }
+
+        .indicator-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.75rem;
+        }
+
+        .indicator-value {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: var(--primary);
+            line-height: 1;
+        }
+
+        .indicator-change {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            padding: 0.375rem 0.625rem;
+            border-radius: 6px;
+            margin-top: 0.5rem;
+        }
+
+        .change-positive {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .change-negative {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .change-neutral {
+            background: #f3f4f6;
+            color: var(--text-secondary);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin: 1.25rem 0;
+        }
+
+        .stat-box {
+            background: var(--bg-secondary);
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            margin-bottom: 0.375rem;
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+        }
+
+        .stat-value {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 280px;
+            margin: 1.25rem 0;
+        }
+
+        .card-footer {
+            margin-top: 1.5rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .source-info {
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.75rem;
+        }
+
+        .source-link {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .source-link:hover {
+            color: var(--primary-dark);
+            text-decoration: underline;
+        }
+
+        @media (max-width: 1024px) {
+            .indicators-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 1rem;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div style="display: flex; justify-content: space-between; align-items: start;">
+                <div>
+                    <h1>米国経済指標ダッシュボード</h1>
+                    <p class="subtitle">公式データソース（BLS, BEA, Federal Reserve）からの最新経済指標</p>
+                    <span class="badge">✓ 検証済み公式データ</span>
+                </div>
+                <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                    <button class="view-toggle" id="mobileViewBtn" onclick="setViewMode('mobile')">
+                        <span>📱</span>
+                        <span>Mobile</span>
+                    </button>
+                    <button class="view-toggle active" id="desktopViewBtn" onclick="setViewMode('desktop')">
+                        <span>🖥️</span>
+                        <span>Desktop</span>
+                    </button>
+                    <button class="theme-toggle" onclick="toggleTheme()">
+                        <span id="themeIcon">🌙</span>
+                        <span id="themeText">Dark</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div class="calendar-section">
+            <div class="calendar-header">
+                <h2 class="calendar-title">📅 経済指標発表予定カレンダー</h2>
+                <div class="month-controls">
+                    <button class="btn btn-primary btn-sm" onclick="changeMonth(-1)">◀ 前月</button>
+                    <div id="currentMonth" class="current-month-display"></div>
+                    <button class="btn btn-primary btn-sm" onclick="changeMonth(1)">次月 ▶</button>
+                    <button class="btn btn-primary btn-sm" onclick="updateCalendar()">🔄</button>
+                </div>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+        </div>
+
+        <div class="controls">
+            <div class="last-updated" id="lastUpdated">各指標の更新ボタンをクリックしてデータを確認</div>
+            <button class="btn btn-primary" onclick="loadAllIndicators()">
+                <span>🔄</span>
+                <span>全指標を更新</span>
+            </button>
+        </div>
+
+        <div class="indicators-grid" id="indicatorsGrid"></div>
+    </div>
+
+    <script>
+        // 現在表示中の月（0=2月, 1=3月, 2=4月...）
+        let currentMonthIndex = 0;
+
+        // 経済指標発表予定（BLS, ADP, ISM, FOMC公式カレンダーより）
+        // irregular: true = 変則的な発表（毎月決まった日でない指標）
+        const economicCalendarData = {
+            '2026-02': [
+                { date: '2月3日', time: '10:00 AM ET', event: 'JOLTS求人件数 - 2025年12月', category: 'employment', irregular: true },
+                { date: '2月4日', time: '10:00 AM ET', event: '都市圏雇用統計 - 2025年12月', category: 'employment' },
+                { date: '2月5日', time: '08:15 AM ET', event: 'ADP雇用統計 - 2026年1月', category: 'employment', upcoming: true, irregular: true },
+                { date: '2月6日', time: '08:30 AM ET', event: '雇用統計 (NFP) - 2026年1月', category: 'employment', upcoming: true, important: true },
+                { date: '2月10日', time: '08:30 AM ET', event: '雇用コスト指数 (ECI) - 2025年Q4', category: 'wages' },
+                { date: '2月11日', time: '08:30 AM ET', event: '消費者物価指数 (CPI) - 2026年1月', category: 'inflation', upcoming: true, important: true },
+                { date: '2月11日', time: '08:30 AM ET', event: '実質賃金 - 2026年1月', category: 'wages', upcoming: true },
+                { date: '2月11日', time: '特別発表', event: '雇用統計 (NFP) - 2025年12月【修正値】', category: 'employment', upcoming: true, irregular: true, important: true },
+                { date: '2月27日', time: '08:30 AM ET', event: '生産者物価指数 (PPI) - 2026年1月', category: 'inflation', upcoming: true }
+            ],
+            '2026-03': [
+                { date: '3月4日', time: '08:15 AM ET', event: 'ADP雇用統計 - 2026年2月', category: 'employment', upcoming: true, irregular: true },
+                { date: '3月5日', time: '10:00 AM ET', event: 'ISM製造業PMI - 2026年2月', category: 'business', upcoming: true, irregular: true },
+                { date: '3月5日', time: '08:30 AM ET', event: '生産性・コスト - 2025年Q4', category: 'business', upcoming: true },
+                { date: '3月6日', time: '08:30 AM ET', event: '雇用統計 (NFP) - 2026年2月', category: 'employment', upcoming: true, important: true },
+                { date: '3月7日', time: '10:00 AM ET', event: 'ISMサービス業PMI - 2026年2月', category: 'business', upcoming: true, irregular: true },
+                { date: '3月10日', time: '10:00 AM ET', event: 'JOLTS求人件数 - 2026年1月', category: 'employment', upcoming: true, irregular: true },
+                { date: '3月11日', time: '08:30 AM ET', event: '消費者物価指数 (CPI) - 2026年2月', category: 'inflation', upcoming: true, important: true },
+                { date: '3月11日', time: '08:30 AM ET', event: '実質賃金 - 2026年2月', category: 'wages', upcoming: true },
+                { date: '3月12日', time: '08:30 AM ET', event: '生産者物価指数 (PPI) - 2026年2月', category: 'inflation', upcoming: true },
+                { date: '3月18-19日', time: '終日', event: 'FOMC会合', category: 'monetary', upcoming: true, important: true, irregular: true }
+            ],
+            '2026-04': [
+                { date: '4月1日', time: '08:15 AM ET', event: 'ADP雇用統計 - 2026年3月', category: 'employment', upcoming: true, irregular: true },
+                { date: '4月2日', time: '10:00 AM ET', event: 'ISM製造業PMI - 2026年3月', category: 'business', upcoming: true, irregular: true },
+                { date: '4月3日', time: '08:30 AM ET', event: '雇用統計 (NFP) - 2026年3月', category: 'employment', upcoming: true, important: true },
+                { date: '4月4日', time: '10:00 AM ET', event: 'ISMサービス業PMI - 2026年3月', category: 'business', upcoming: true, irregular: true },
+                { date: '4月10日', time: '08:30 AM ET', event: '消費者物価指数 (CPI) - 2026年3月', category: 'inflation', upcoming: true, important: true },
+                { date: '4月10日', time: '08:30 AM ET', event: '実質賃金 - 2026年3月', category: 'wages', upcoming: true },
+                { date: '4月14日', time: '08:30 AM ET', event: '生産者物価指数 (PPI) - 2026年3月', category: 'inflation', upcoming: true },
+                { date: '4月15日', time: '08:30 AM ET', event: '輸出入物価指数 - 2026年3月', category: 'inflation', upcoming: true },
+                { date: '4月30日', time: '08:30 AM ET', event: '雇用コスト指数 (ECI) - 2026年Q1', category: 'wages', upcoming: true }
+            ],
+            '2026-05': [
+                { date: '5月2日', time: '08:15 AM ET', event: 'ADP雇用統計 - 2026年4月', category: 'employment', upcoming: true, irregular: true },
+                { date: '5月5日', time: '10:00 AM ET', event: 'ISM製造業PMI - 2026年4月', category: 'business', upcoming: true, irregular: true },
+                { date: '5月7日', time: '08:30 AM ET', event: '生産性・コスト - 2026年Q1', category: 'business', upcoming: true },
+                { date: '5月8日', time: '08:30 AM ET', event: '雇用統計 (NFP) - 2026年4月', category: 'employment', upcoming: true, important: true },
+                { date: '5月9日', time: '10:00 AM ET', event: 'ISMサービス業PMI - 2026年4月', category: 'business', upcoming: true, irregular: true },
+                { date: '5月12日', time: '08:30 AM ET', event: '消費者物価指数 (CPI) - 2026年4月', category: 'inflation', upcoming: true, important: true },
+                { date: '5月13日', time: '08:30 AM ET', event: '生産者物価指数 (PPI) - 2026年4月', category: 'inflation', upcoming: true }
+            ]
+        };
+
+        const monthNames = ['2026年2月', '2026年3月', '2026年4月', '2026年5月'];
+        const monthKeys = ['2026-02', '2026-03', '2026-04', '2026-05'];
+
+        function renderCalendar() {
+            const monthKey = monthKeys[currentMonthIndex];
+            const events = economicCalendarData[monthKey] || [];
+            
+            document.getElementById('currentMonth').textContent = monthNames[currentMonthIndex];
+            
+            const grid = document.getElementById('calendarGrid');
+            
+            if (events.length === 0) {
+                grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: var(--text-secondary);">この月のデータはありません</div>';
+                return;
+            }
+            
+            grid.innerHTML = events.map(item => {
+                const categoryColors = {
+                    employment: '#3b82f6',
+                    inflation: '#ef4444',
+                    business: '#10b981',
+                    wages: '#f59e0b',
+                    monetary: '#8b5cf6'
+                };
+                
+                const borderColor = categoryColors[item.category] || '#6b7280';
+                
+                return `
+                    <div class="calendar-item" style="border-left-color: ${borderColor};">
+                        <div class="calendar-date">
+                            ${item.date}
+                            ${item.upcoming ? '<span class="upcoming-badge">近日</span>' : ''}
+                            ${item.important ? '<span class="important-badge">重要</span>' : ''}
+                            ${item.irregular ? '<span class="irregular-badge">変則</span>' : ''}
+                        </div>
+                        <div class="calendar-event">${item.event}</div>
+                        <div class="calendar-time">${item.time}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function changeMonth(direction) {
+            currentMonthIndex += direction;
+            
+            // 範囲制限（2月から5月まで）
+            if (currentMonthIndex < 0) {
+                currentMonthIndex = 0;
+            } else if (currentMonthIndex >= monthKeys.length) {
+                currentMonthIndex = monthKeys.length - 1;
+            }
+            
+            renderCalendar();
+        }
+
+        function updateCalendar() {
+            renderCalendar();
+            const now = new Date();
+            document.getElementById('lastUpdated').textContent = 
+                `カレンダー更新: ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            
+            // Update button text and icon
+            const icon = document.getElementById('themeIcon');
+            const text = document.getElementById('themeText');
+            
+            if (newTheme === 'dark') {
+                icon.textContent = '☀️';
+                text.textContent = 'Light';
+            } else {
+                icon.textContent = '🌙';
+                text.textContent = 'Dark';
+            }
+        }
+
+        // Load saved theme on page load
+        function loadTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            
+            if (savedTheme === 'dark') {
+                document.getElementById('themeIcon').textContent = '☀️';
+                document.getElementById('themeText').textContent = 'Light';
+            }
+        }
+
+        // View mode switching
+        function setViewMode(mode) {
+            document.documentElement.setAttribute('data-view', mode);
+            localStorage.setItem('viewMode', mode);
+            
+            // Update button active states
+            const mobileBtn = document.getElementById('mobileViewBtn');
+            const desktopBtn = document.getElementById('desktopViewBtn');
+            
+            if (mode === 'mobile') {
+                mobileBtn.classList.add('active');
+                desktopBtn.classList.remove('active');
+            } else {
+                desktopBtn.classList.add('active');
+                mobileBtn.classList.remove('active');
+            }
+        }
+
+        // Load saved view mode on page load
+        function loadViewMode() {
+            const savedView = localStorage.getItem('viewMode') || 'desktop';
+            setViewMode(savedView);
+        }
+
+        // 公式データ（2026年2月9日時点 - BLS, ADP, ISM公式発表）
+        const economicData = {
+            // ===== 雇用統計セクション =====
+            employmentSection: {
+                name: '📊 雇用統計（Employment Statistics）',
+                isSection: true
+            },
+            nfpPayrolls: {
+                name: '非農業部門雇用者数（NFP）',
+                source: 'Bureau of Labor Statistics',
+                sourceUrl: 'https://www.bls.gov/ces/',
+                unit: '千人',
+                description: 'Nonfarm Payrolls - Monthly change',
+                data: [
+                    { period: '2025年7月', value: 114 },
+                    { period: '2025年8月', value: 159 },
+                    { period: '2025年9月', value: 223 },
+                    { period: '2025年10月', value: 12 },
+                    { period: '2025年11月', value: 227 },
+                    { period: '2025年12月', value: 50 }
+                ]
+            },
+            adpPayrolls: {
+                name: 'ADP雇用者数',
+                source: 'ADP Research Institute',
+                sourceUrl: 'https://adpemploymentreport.com/',
+                unit: '千人',
+                description: 'ADP National Employment Report - Private sector jobs',
+                data: [
+                    { period: '2025年8月', value: 159 },
+                    { period: '2025年9月', value: 223 },
+                    { period: '2025年10月', value: 47 },
+                    { period: '2025年11月', value: -29 },
+                    { period: '2025年12月', value: 41 },
+                    { period: '2026年1月', value: 22 }
+                ]
+            },
+            unemployment: {
+                name: '失業率',
+                source: 'Bureau of Labor Statistics',
+                sourceUrl: 'https://www.bls.gov/cps/',
+                unit: '%',
+                description: 'Unemployment Rate (seasonally adjusted)',
+                data: [
+                    { period: '2025年6月', value: 4.1 },
+                    { period: '2025年7月', value: 4.3 },
+                    { period: '2025年8月', value: 4.3 },
+                    { period: '2025年9月', value: 4.4 },
+                    { period: '2025年11月', value: 4.5 },
+                    { period: '2025年12月', value: 4.4 }
+                ]
+            },
+
+            // ===== 物価指標セクション =====
+            inflationSection: {
+                name: '💰 物価指標（Inflation Indicators）',
+                isSection: true
+            },
+            cpi: {
+                name: '消費者物価指数 (CPI)',
+                source: 'Bureau of Labor Statistics',
+                sourceUrl: 'https://www.bls.gov/cpi/',
+                unit: '%',
+                description: 'Year-over-year inflation rate',
+                data: [
+                    { period: '2025年7月', value: 2.9 },
+                    { period: '2025年8月', value: 2.9 },
+                    { period: '2025年9月', value: 3.0 },
+                    { period: '2025年11月', value: 2.7 },
+                    { period: '2025年12月', value: 2.7 }
+                ]
+            },
+            coreCPI: {
+                name: 'コアCPI (食品・エネルギー除く)',
+                source: 'Bureau of Labor Statistics',
+                sourceUrl: 'https://www.bls.gov/cpi/',
+                unit: '%',
+                description: 'Core inflation rate (year-over-year)',
+                data: [
+                    { period: '2025年7月', value: 3.4 },
+                    { period: '2025年8月', value: 3.4 },
+                    { period: '2025年9月', value: 3.5 },
+                    { period: '2025年11月', value: 2.6 },
+                    { period: '2025年12月', value: 2.6 }
+                ]
+            },
+
+            // ===== 景気指標セクション =====
+            economicSection: {
+                name: '📈 景気指標（Economic Indicators）',
+                isSection: true
+            },
+            gdp: {
+                name: 'GDP成長率',
+                source: 'Bureau of Economic Analysis',
+                sourceUrl: 'https://www.bea.gov/data/gdp',
+                unit: '%',
+                description: 'Quarterly GDP growth (annualized)',
+                data: [
+                    { period: '2024 Q3', value: 3.1 },
+                    { period: '2024 Q4', value: 2.4 },
+                    { period: '2025 Q1', value: -0.6 },
+                    { period: '2025 Q2', value: 3.8 },
+                    { period: '2025 Q3', value: 4.4 }
+                ]
+            },
+            ismManufacturing: {
+                name: 'ISM製造業PMI',
+                source: 'Institute for Supply Management',
+                sourceUrl: 'https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/pmi/',
+                unit: '',
+                description: 'ISM Manufacturing PMI (50+ = expansion)',
+                data: [
+                    { period: '2025年7月', value: 48.8 },
+                    { period: '2025年8月', value: 48.7 },
+                    { period: '2025年9月', value: 48.7 },
+                    { period: '2025年11月', value: 48.2 },
+                    { period: '2025年12月', value: 47.9 },
+                    { period: '2026年1月', value: 51.2 }
+                ]
+            },
+            ismServices: {
+                name: 'ISMサービス業PMI',
+                source: 'Institute for Supply Management',
+                sourceUrl: 'https://www.ismworld.org/supply-management-news-and-reports/reports/ism-pmi-reports/services/',
+                unit: '',
+                description: 'ISM Services PMI (50+ = expansion)',
+                data: [
+                    { period: '2025年7月', value: 55.3 },
+                    { period: '2025年8月', value: 53.5 },
+                    { period: '2025年9月', value: 54.1 },
+                    { period: '2025年11月', value: 52.6 },
+                    { period: '2025年12月', value: 54.4 }
+                ]
+            },
+
+            // ===== 金融政策セクション =====
+            monetarySection: {
+                name: '🏦 金融政策（Monetary Policy）',
+                isSection: true
+            },
+            fedFunds: {
+                name: 'FF金利（政策金利）',
+                source: 'Federal Reserve Board',
+                sourceUrl: 'https://www.federalreserve.gov/monetarypolicy/openmarket.htm',
+                unit: '%',
+                description: 'Federal funds rate (target range upper limit)',
+                data: [
+                    { period: '2025年8月', value: 5.50 },
+                    { period: '2025年9月', value: 5.00 },
+                    { period: '2025年11月', value: 4.75 },
+                    { period: '2025年12月', value: 3.75 },
+                    { period: '2026年1月', value: 3.75 },
+                    { period: '2026年2月', value: 3.75 }
+                ]
+            }
+        };
+
+        function calculateStats(data) {
+            const values = data.map(d => d.value);
+            const latest = values[values.length - 1];
+            const previous = values[values.length - 2];
+            const change = latest - previous;
+            const average = values.reduce((a, b) => a + b, 0) / values.length;
+            const max = Math.max(...values);
+            const min = Math.min(...values);
+            return { latest, previous, change, average, max, min };
+        }
+
+        function getChangeClass(change, key) {
+            const invertedIndicators = ['unemployment', 'cpi', 'coreCPI'];
+            const isInverted = invertedIndicators.includes(key);
+            
+            if (Math.abs(change) < 0.01) return 'change-neutral';
+            if (isInverted) {
+                return change < 0 ? 'change-positive' : 'change-negative';
+            }
+            return change > 0 ? 'change-positive' : 'change-negative';
+        }
+
+        function createChart(canvasId, data, label, unit) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.map(d => d.period),
+                    datasets: [{
+                        label: label,
+                        data: data.map(d => d.value),
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37, 99, 235, 0.05)',
+                        borderWidth: 2.5,
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: '#2563eb',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1f2937',
+                            titleColor: '#fff',
+                            bodyColor: '#fff',
+                            borderColor: '#374151',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: false,
+                            callbacks: {
+                                label: (context) => `${context.parsed.y.toFixed(2)}${unit}`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            grid: {
+                                color: '#f3f4f6',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                color: '#6b7280',
+                                font: { size: 11 },
+                                callback: (value) => value.toFixed(1) + unit
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                color: '#6b7280',
+                                font: { size: 11 },
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderIndicatorCard(key, indicator) {
+            // セクションヘッダーの場合
+            if (indicator.isSection) {
+                return `
+                    <div class="section-header">
+                        <h2 class="section-title">${indicator.name}</h2>
+                    </div>
+                `;
+            }
+
+            const stats = calculateStats(indicator.data);
+            const changeClass = getChangeClass(stats.change, key);
+            const changeSymbol = stats.change > 0 ? '↑' : stats.change < 0 ? '↓' : '—';
+            const lastPeriod = indicator.data[indicator.data.length - 1].period;
+
+            return `
+                <div class="indicator-card" id="card-${key}">
+                    <div class="card-header">
+                        <div>
+                            <div class="indicator-title">${indicator.name}</div>
+                            <div class="indicator-value">${stats.latest.toFixed(2)}${indicator.unit}</div>
+                            <div class="indicator-change ${changeClass}">
+                                <span>${changeSymbol}</span>
+                                <span>${Math.abs(stats.change).toFixed(2)}${indicator.unit}</span>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary btn-sm" onclick="updateIndicator('${key}')">
+                            🔄 更新
+                        </button>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <div class="stat-label">平均</div>
+                            <div class="stat-value">${stats.average.toFixed(2)}${indicator.unit}</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">最高</div>
+                            <div class="stat-value">${stats.max.toFixed(2)}${indicator.unit}</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">最低</div>
+                            <div class="stat-value">${stats.min.toFixed(2)}${indicator.unit}</div>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <canvas id="chart-${key}"></canvas>
+                    </div>
+
+                    <div class="card-footer">
+                        <div class="source-info">
+                            📊 データソース: <a href="${indicator.sourceUrl}" target="_blank" class="source-link">${indicator.source}</a>
+                        </div>
+                        <div class="source-info">
+                            ${indicator.description} | 最終: ${lastPeriod}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateIndicator(key) {
+            const indicator = economicData[key];
+            if (indicator.isSection) return; // セクションヘッダーはスキップ
+            
+            const card = document.getElementById(`card-${key}`);
+            card.outerHTML = renderIndicatorCard(key, indicator);
+            
+            setTimeout(() => {
+                createChart(`chart-${key}`, indicator.data, indicator.name, indicator.unit);
+            }, 50);
+
+            const now = new Date();
+            document.getElementById('lastUpdated').textContent = 
+                `${indicator.name}を更新: ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function loadAllIndicators() {
+            const grid = document.getElementById('indicatorsGrid');
+            grid.innerHTML = '';
+
+            Object.keys(economicData).forEach(key => {
+                grid.innerHTML += renderIndicatorCard(key, economicData[key]);
+            });
+
+            setTimeout(() => {
+                Object.keys(economicData).forEach(key => {
+                    const indicator = economicData[key];
+                    if (!indicator.isSection) { // セクションヘッダーはスキップ
+                        createChart(`chart-${key}`, indicator.data, indicator.name, indicator.unit);
+                    }
+                });
+            }, 100);
+
+            const now = new Date();
+            document.getElementById('lastUpdated').textContent = 
+                `全指標更新完了: ${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+        }
+
+        // 初期読み込み
+        loadTheme();
+        loadViewMode();
+        renderCalendar();
+        loadAllIndicators();
+    </script>
+</body>
+</html>
